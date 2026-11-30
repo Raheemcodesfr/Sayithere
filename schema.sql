@@ -1,16 +1,10 @@
 -- ============================================================
---  Say It Here — anonymous vent wall
---  Supabase schema. Paste this whole file into
---  Supabase → SQL Editor → New query → Run.
---  Safe to re-run: it drops and recreates the functions.
 --  by Raheem (sncrly.devs)
 -- ============================================================
 
 create extension if not exists pgcrypto;
 
 -- ---------- PUBLIC TABLES (what everyone can read) ----------
--- No author column here on purpose: nothing a visitor can read
--- links a post or reply to a person.
 
 create table if not exists public.vents (
   id          uuid primary key default gen_random_uuid(),
