@@ -8,14 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ece6f6,#191329);--bg2:light-dark(#ddd3ef,#231b38);
---paper:light-dark(#ffffff,#2b2244);--paper2:light-dark(#f6f2fc,#342a52);
---ink:light-dark(#22183a,#efe9fb);--soft:light-dark(#5f5379,#b7acd2);
---line:light-dark(#d6cce8,#43375f);--peach:light-dark(#c9541f,#ffb38a);--peachInk:light-dark(#fff,#2a1708);
---moon:light-dark(#fff6e4,#fff1d6);
---heavy:light-dark(#e7e3f3,#2f2a4a);--angry:light-dark(#fbe4dc,#45263a);--tired:light-dark(#e3ecf6,#25304a);
---anxious:light-dark(#f6efd9,#3d3437);--lonely:light-dark(#e0f0ec,#213a43);--just:var(--paper)}
+:root{color-scheme:light;--bg:#ece6f6;--bg2:#ddd3ef;--paper:#ffffff;--paper2:#f6f2fc;--ink:#22183a;--soft:#5f5379;--line:#d6cce8;--peach:#c9541f;--peachInk:#fff;--moon:#fff6e4;--heavy:#e7e3f3;--angry:#fbe4dc;--tired:#e3ecf6;--anxious:#f6efd9;--lonely:#e0f0ec;--just:var(--paper)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#191329;--bg2:#231b38;--paper:#2b2244;--paper2:#342a52;--ink:#efe9fb;--soft:#b7acd2;--line:#43375f;--peach:#ffb38a;--peachInk:#2a1708;--moon:#fff1d6;--heavy:#2f2a4a;--angry:#45263a;--tired:#25304a;--anxious:#3d3437;--lonely:#213a43}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#191329;--bg2:#231b38;--paper:#2b2244;--paper2:#342a52;--ink:#efe9fb;--soft:#b7acd2;--line:#43375f;--peach:#ffb38a;--peachInk:#2a1708;--moon:#fff1d6;--heavy:#2f2a4a;--angry:#45263a;--tired:#25304a;--anxious:#3d3437;--lonely:#213a43}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
@@ -62,7 +57,7 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(
 .body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 12px;font-size:17px}
 .acts{display:flex;gap:2px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:6px}
 .ghost{min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--soft);font-size:15px;border-radius:12px}
-.ghost:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.ghost:hover{background:var(--paper2);color:var(--ink)}
 .ghost.on{color:var(--peach);font-weight:700}
 .flag{margin-left:auto;font-size:14px}
 .thread{display:grid;gap:8px;margin-top:6px}
