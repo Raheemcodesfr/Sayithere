@@ -1,10 +1,13 @@
 -- ============================================================
+--  Say It Here — anonymous vent wall
 --  by Raheem (sncrly.devs)
 -- ============================================================
 
 create extension if not exists pgcrypto;
 
 -- ---------- PUBLIC TABLES (what everyone can read) ----------
+-- No author column here on purpose: nothing a visitor can read
+-- links a post or reply to a person.
 
 create table if not exists public.vents (
   id          uuid primary key default gen_random_uuid(),
@@ -302,6 +305,37 @@ returns json language sql stable security definer set search_path = '' as $$
   )
 $$;
 
+-- the visitor's own posts + threads they replied to, newest activity first.
+-- "others" = times of visible replies written by someone else (for the "new replies" badge).
+-- Includes the visitor's own hidden posts so they can see they're under review.
+drop function if exists public.my_threads();
+create function public.my_threads()
+returns json language sql stable security definer set search_path = '' as $$
+  with involved as (
+    select a.item_id as vent_id, 'posted' as role
+      from private.authors a where a.kind = 'vent' and a.user_id = auth.uid()
+    union all
+    select r.vent_id, 'replied'
+      from private.authors a join public.replies r on r.id = a.item_id
+     where a.kind = 'reply' and a.user_id = auth.uid()
+  ), m as (
+    select vent_id, min(role) as role from involved group by vent_id   -- 'posted' wins
+  ), t as (
+    select v.id, v.body, v.mood, v.alias, v.hug_count, v.reply_count, v.created_at, v.hidden, m.role,
+           coalesce((select json_agg(r.created_at order by r.created_at)
+                       from public.replies r
+                       left join private.authors a on a.kind = 'reply' and a.item_id = r.id
+                      where r.vent_id = v.id and not r.hidden
+                        and a.user_id is distinct from auth.uid()), '[]'::json) as others,
+           greatest(v.created_at, coalesce((select max(r.created_at) from public.replies r
+                                             where r.vent_id = v.id and not r.hidden), v.created_at)) as last_activity
+      from m join public.vents v on v.id = m.vent_id
+     order by last_activity desc
+     limit 60
+  )
+  select coalesce(json_agg(t order by t.last_activity desc), '[]'::json) from t
+$$;
+
 -- ---------- MODERATION (run these yourself in the SQL Editor) ----------
 
 -- put a hidden post/reply back, using its id from private.mod_queue
@@ -349,10 +383,12 @@ $$;
 
 revoke execute on all functions in schema private from public, anon, authenticated;
 revoke execute on function public.post_vent(text,text), public.post_reply(uuid,text),
-  public.toggle_hug(uuid), public.report_item(text,uuid,text), public.my_state(uuid[])
+  public.toggle_hug(uuid), public.report_item(text,uuid,text), public.my_state(uuid[]),
+  public.my_threads()
   from public, anon;
 grant execute on function public.post_vent(text,text), public.post_reply(uuid,text),
-  public.toggle_hug(uuid), public.report_item(text,uuid,text), public.my_state(uuid[])
+  public.toggle_hug(uuid), public.report_item(text,uuid,text), public.my_state(uuid[]),
+  public.my_threads()
   to authenticated;
 
 -- live updates for the wall
