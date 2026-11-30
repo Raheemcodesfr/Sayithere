@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Say It Here</title>
+<meta name="description" content="An anonymous wall for the things you can't say out loud.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ece6f6,#191329);--bg2:light-dark(#ddd3ef,#231b38);
+--paper:light-dark(#ffffff,#2b2244);--paper2:light-dark(#f6f2fc,#342a52);
+--ink:light-dark(#22183a,#efe9fb);--soft:light-dark(#5f5379,#b7acd2);
+--line:light-dark(#d6cce8,#43375f);--peach:light-dark(#c9541f,#ffb38a);--peachInk:light-dark(#fff,#2a1708);
+--moon:light-dark(#fff6e4,#fff1d6);
+--heavy:light-dark(#e7e3f3,#2f2a4a);--angry:light-dark(#fbe4dc,#45263a);--tired:light-dark(#e3ecf6,#25304a);
+--anxious:light-dark(#f6efd9,#3d3437);--lonely:light-dark(#e0f0ec,#213a43);--just:var(--paper)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{position:relative;background:var(--bg2);padding:clamp(28px,5vw,64px) max(5vw,16px) clamp(90px,10vw,130px);overflow:hidden}
+.sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tw{animation:tw 4s ease-in-out infinite alternate}
+@keyframes tw{to{opacity:.25}}
+.top-in{position:relative;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(36px,6.2vw,56px)}
+.sub{color:var(--soft);max-width:52ch;margin:14px 0 0;font-size:17px}
+.live{display:inline-flex;gap:8px;align-items:center;margin-top:18px;font-size:14px;color:var(--soft)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--soft)}
+.dot.on{background:#3fbf7f}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 64px}
+.compose{position:relative;margin-top:-72px;background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:clamp(16px,3vw,28px);max-width:780px}
+.compose label{font-weight:700;display:block;margin-bottom:8px;font-size:17px}
+textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;resize:vertical}
+#text{min-height:140px;font-size:17px}
+:focus-visible{outline:3px solid var(--peach);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.chip{min-height:42px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{min-height:46px;padding:10px 24px;border:0;border-radius:999px;background:var(--peach);color:var(--peachInk);font-weight:700}
+.go:disabled{opacity:.45;cursor:default}
+.push{margin-left:auto}
+.small{color:var(--soft);font-size:14px}
+.msg{margin:10px 0 0;font-size:15px;color:var(--soft);min-height:1.4em}
+.care{margin-top:16px;max-width:780px;background:var(--lonely);border:1px solid var(--line);border-radius:20px;padding:18px 20px}
+.care h3{font-size:22px;margin-bottom:6px}
+.care a{color:var(--ink);font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:44px 0 18px}
+.bar h2{font-size:clamp(28px,4vw,36px);margin-right:auto}
+.wall{columns:3 300px;column-gap:20px}
+.card{break-inside:avoid;margin:0 0 20px;background:var(--m,var(--paper));border:1px solid var(--line);border-radius:20px;padding:18px 18px 10px;transform:rotate(var(--r,0deg));transition:transform .25s}
+.card:hover,.card:focus-within{transform:none}
+.card.new{animation:rise .6s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px) rotate(var(--r,0deg))}}
+@media (prefers-reduced-motion:reduce){.card.new,.tw{animation:none}.card{transform:none}}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--soft)}
+.who{font-weight:700;color:var(--ink)}
+.mood{padding:2px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px;background:var(--paper)}
+.tag{color:var(--peach);font-weight:700;font-size:13px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 12px;font-size:17px}
+.acts{display:flex;gap:2px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:6px}
+.ghost{min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--soft);font-size:15px;border-radius:12px}
+.ghost:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.ghost.on{color:var(--peach);font-weight:700}
+.flag{margin-left:auto;font-size:14px}
+.thread{display:grid;gap:8px;margin-top:6px}
+.rep{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.rep .body{font-size:16px;margin:4px 0 0}
+.rep .acts{border:0;padding:0;justify-content:flex-end}
+.rep .ghost{min-height:36px;font-size:13px;padding:4px 8px}
+.rform{display:grid;gap:8px;margin-top:4px}
+.rform textarea{min-height:72px}
+.rform .go{min-height:42px;padding:8px 18px}
+.report{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px}
+.report p{margin:0 0 8px;font-weight:700}
+.report .chip{min-height:38px;font-size:14px}
+.empty,.state{text-align:center;color:var(--soft);padding:48px 16px;border:1px dashed var(--line);border-radius:24px}
+.empty h2{font-size:32px;color:var(--ink);margin-bottom:8px}
+.more{display:flex;justify-content:center;margin-top:8px}
+.foot{margin-top:44px;padding:22px;border-radius:20px;background:var(--bg2);color:var(--soft);font-size:15px;display:grid;gap:8px}
+.foot a{color:var(--ink)}
+@media(max-width:600px){.push{margin-left:0;width:100%}.bar h2{width:100%}.card{transform:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="sky" aria-hidden="true" preserveAspectRatio="xMaxYMid slice" viewBox="0 0 1200 360">
+    <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--moon)" stop-opacity=".55"/><stop offset="1" stop-color="var(--moon)" stop-opacity="0"/></radialGradient>
+    <circle id="st" r="1.7" fill="var(--moon)"/></defs>
+    <circle cx="1030" cy="120" r="160" fill="url(#glow)"/>
+    <circle cx="1030" cy="120" r="58" fill="var(--moon)"/>
+    <circle cx="1053" cy="103" r="52" fill="var(--bg2)" opacity=".92"/>
+    <g opacity=".85"><use href="#st" x="640" y="60"/><use class="tw" href="#st" x="720" y="150"/><use href="#st" x="860" y="40"/><use class="tw" href="#st" x="900" y="230"/><use href="#st" x="1140" y="250"/><use class="tw" href="#st" x="780" y="290"/><use href="#st" x="1160" y="60"/><use class="tw" href="#st" x="560" y="210"/><use href="#st" x="470" y="90"/></g>
+  </svg>
+  <div class="top-in">
+    <h1>Say it here.<br>Nobody knows it's you.</h1>
+    <p class="sub">An anonymous wall for the things you can't say out loud. No account, no profile, no email. Every name is made up, and nobody reading the wall can tell who wrote what.</p>
+    <div class="live"><span class="dot" id="dot"></span><span id="status">Connecting…</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="compose" id="compose" autocomplete="off">
+    <label for="text">What's weighing on you?</label>
+    <textarea id="text" maxlength="1200" placeholder="Type it out. It's just you and the page."></textarea>
+    <div class="row" id="moods" role="group" aria-label="How it feels"></div>
+    <div class="row">
+      <span class="small" id="count">0 / 1200</span>
+      <button class="go push" id="post" type="submit" disabled>Let it out</button>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </form>
+  <div id="care"></div>
+
+  <div class="bar">
+    <h2>The wall</h2>
+    <div class="row" id="filters" style="margin:0" role="group" aria-label="Filter by mood"></div>
+  </div>
+  <div id="feed" aria-live="polite"><div class="state">Opening the wall…</div></div>
+  <div class="more"><button class="chip" id="more" hidden>Show older posts</button></div>
+
+  <footer class="foot">
+    <span>Be gentle in replies: someone typed this on a hard day. Mean replies get filtered, and anything three people report disappears until it's reviewed.</span>
+    <span>If you're in danger or thinking about ending your life, please reach out right now. <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a> lists free, confidential helplines in your country.</span>
+    <span>Made by Raheem (sncrly.devs)</span>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script>
+{
+/* ======== SETUP: your two values from Supabase → Project Settings → API Keys ======== */
+const SUPABASE_URL = "https://uthwxojmykeaqexwgqsy.supabase.co";        // e.g. https://abcd1234.supabase.co
+const SUPABASE_KEY = "sb_publishable_ipJJMze-BDdNgIPMTMhB1Q_CB2brPx_";   // publishable key (safe to be public)
+/* ===================================================================================== */
+
+const MOODS=[["heavy","Heavy"],["angry","Angry"],["tired","Tired"],["anxious","Anxious"],["lonely","Lonely"],["just","Just saying it"]];
+const REASONS=[["mean","Mean or harassing"],["spam","Spam"],["info","Shares someone's personal info"],["danger","Someone may be in danger"]];
+const RISK=/\b(kill myself|end it all|suicid\w*|want to die|wanna die|self[- ]?harm|hurt myself|no reason to live|better off dead|end my life)\b/i;
+const PAGE=30;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ago=t=>{const s=(Date.now()-new Date(t))/1000;if(s<60)return"just now";if(s<3600)return Math.floor(s/60)+"m ago";if(s<86400)return Math.floor(s/3600)+"h ago";if(s<604800)return Math.floor(s/86400)+"d ago";return new Date(t).toLocaleDateString()};
+const moodName=k=>(MOODS.find(m=>m[0]===k)||[0,"Just saying it"])[1];
+const tilt=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))|0;return ((Math.abs(h)%7)-3)*.35+"deg"};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const ERR={slow_down:"Easy, you've posted a lot in the last few minutes. Try again shortly.",banned:"This device can't post right now.",bad_length:"That's empty or too long.",not_found:"That post isn't there any more.",not_signed_in:"Still connecting, try again in a second."};
+const errText=e=>{const m=String(e?.message||e);for(const k in ERR)if(m.includes(k))return ERR[k];return "Something went wrong. Check your connection and try again."};
+
+/* ---------- backend: Supabase, or an in-memory demo when not configured ---------- */
+const configured=!SUPABASE_URL.startsWith("YOUR_")&&window.supabase;
+let api;
+if(configured){
+  const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const rpc=async(fn,args)=>{const{data,error}=await sb.rpc(fn,args);if(error)throw error;return data};
+  api={
+    demo:false,
+    async start(){const{data}=await sb.auth.getSession();if(!data.session){const{error}=await sb.auth.signInAnonymously();if(error)throw error}},
+    async vents(before,mood,limit){let q=sb.from("vents").select("id,body,mood,alias,hug_count,reply_count,created_at").order("created_at",{ascending:false}).limit(limit);
+      if(before)q=q.lt("created_at",before);if(mood!=="all")q=q.eq("mood",mood);const{data,error}=await q;if(error)throw error;return data},
+    async replies(vid){const{data,error}=await sb.from("replies").select("id,vent_id,body,alias,is_op,created_at").eq("vent_id",vid).order("created_at");if(error)throw error;return data},
+    myState:ids=>rpc("my_state",{p_vents:ids}),
+    postVent:(b,m)=>rpc("post_vent",{p_body:b,p_mood:m}),
+    postReply:(v,b)=>rpc("post_reply",{p_vent:v,p_body:b}),
+    hug:v=>rpc("toggle_hug",{p_vent:v}),
+    report:(k,id,r)=>rpc("report_item",{p_kind:k,p_id:id,p_reason:r}),
+    live(onVent,onReply){sb.channel("wall")
+      .on("postgres_changes",{event:"*",schema:"public",table:"vents"},onVent)
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"replies"},p=>onReply(p.new?.vent_id))
+      .subscribe(s=>setLive(s==="SUBSCRIBED"))}
+  };
+}else{
+  const now=Date.now(),m=x=>new Date(now-x*60000).toISOString();
+  const V=[
+    {id:"d1",body:"Everyone at home thinks I'm fine because I'm the one who always jokes around. I'm so tired of performing okay.",mood:"tired",alias:"Velvet Moth",hug_count:14,reply_count:2,created_at:m(18)},
+    {id:"d2",body:"Failed the same exam twice. I studied this time. I actually studied.",mood:"heavy",alias:"Rainy Heron",hug_count:9,reply_count:1,created_at:m(95)},
+    {id:"d3",body:"My group project partner submitted MY part under his name and the lecturer believed him.",mood:"angry",alias:"Restless Fox",hug_count:21,reply_count:0,created_at:m(240)},
+    {id:"d4",body:"Moved to a new city for uni. Three months in and I still eat lunch alone every day.",mood:"lonely",alias:"Faraway Koi",hug_count:30,reply_count:0,created_at:m(600)},
+    {id:"d5",body:"Interview tomorrow and my heart won't slow down.",mood:"anxious",alias:"Little Comet",hug_count:6,reply_count:0,created_at:m(1500)}];
+  const R={d1:[{id:"r1",vent_id:"d1",body:"The funny friend gets tired too. You're allowed to be not okay here.",alias:"Soft Lantern",is_op:false,created_at:m(12)},{id:"r2",vent_id:"d1",body:"thank you. needed that.",alias:"Velvet Moth",is_op:true,created_at:m(9)}],
+           d2:[{id:"r3",vent_id:"d2",body:"Third time I passed one I'd failed twice. It doesn't say anything about you.",alias:"Patient Owl",is_op:false,created_at:m(60)}]};
+  const mine=new Set(),hugged=new Set();let n=0;
+  const nm=()=>["Quiet","Gentle","Hidden","Lunar","Warm"][n%5]+" "+["Otter","Fern","Finch","Ember","Willow"][(n++*3)%5];
+  api={demo:true,async start(){},
+    async vents(before,mood,limit){return V.filter(v=>(mood==="all"||v.mood===mood)&&(!before||v.created_at<before)).slice(0,limit).map(v=>({...v}))},
+    async replies(vid){return (R[vid]||[]).slice()},
+    async myState(ids){return{mine:ids.filter(i=>mine.has(i)),hugged:ids.filter(i=>hugged.has(i))}},
+    async postVent(b,md){const v={id:"n"+Date.now(),body:b,mood:md,alias:nm(),hug_count:0,reply_count:0,created_at:new Date().toISOString()};V.unshift(v);mine.add(v.id);return{id:v.id,alias:v.alias}},
+    async postReply(vid,b){const op=mine.has(vid),v=V.find(x=>x.id===vid);const held=/\b(kys|kill yourself)\b/i.test(b);
+      const r={id:"r"+Date.now(),vent_id:vid,body:b,alias:op?v.alias:"Brave Sparrow",is_op:op,created_at:new Date().toISOString()};if(!held){(R[vid]??=[]).push(r);v.reply_count++}return{...r,held}},
+    async hug(vid){const v=V.find(x=>x.id===vid);const on=!hugged.has(vid);on?hugged.add(vid):hugged.delete(vid);v.hug_count+=on?1:-1;return{hugged:on,count:v.hug_count}},
+    async report(){return{ok:true}},
+    live(){setLive(false,"Preview mode: add your Supabase keys to go live")}};
+}
+
+/* ---------- state ---------- */
+let vents=[],threads={},open=new Set(),drafts={},reporting=null,reported=new Set(ls.get("vent-reported",[]));
+let mine=new Set(),hugged=new Set(),mood="heavy",filter="all",ready=false,more=true,seen=new Set(),pending=false;
+
+function setLive(on,label){$("#dot").classList.toggle("on",!!on);$("#status").textContent=label||(on?"Live: new posts appear on their own":"Reconnecting…")}
+
+$("#moods").innerHTML=MOODS.map(([k,n])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===mood}">${n}</button>`).join("");
+$("#filters").innerHTML=[["all","All"],...MOODS].map(([k,n])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${k===filter}">${n}</button>`).join("");
+$("#moods").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;mood=b.dataset.m;for(const c of $("#moods").children)c.setAttribute("aria-pressed",c.dataset.m===mood)});
+$("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;for(const c of $("#filters").children)c.setAttribute("aria-pressed",c.dataset.f===filter);load(true)});
+
+const ta=$("#text");ta.value=ls.get("vent-draft","");
+const upd=()=>{$("#count").textContent=ta.value.length+" / 1200";$("#post").disabled=!ready||!ta.value.trim();ls.set("vent-draft",ta.value)};
+ta.addEventListener("input",upd);upd();
+
+function care(){$("#care").innerHTML=`<div class="care" role="note"><h3>You matter, and you don't have to carry this alone.</h3>
+  <p style="margin:0">If you're thinking about ending your life or you're not safe right now, please talk to someone tonight. <a href="https://findahelpline.com" target="_blank" rel="noopener">Find a free, confidential helpline near you</a>, or tell one person you trust what you just wrote here.</p></div>`}
+
+$("#compose").addEventListener("submit",async e=>{
+  e.preventDefault();const text=ta.value.trim();if(!text||!ready)return;
+  const btn=$("#post");btn.disabled=true;btn.textContent="Sending…";
+  try{const r=await api.postVent(text,mood);mine.add(r.id);ta.value="";
+    $("#msg").textContent=`Posted as "${r.alias}". Nobody can trace it back to you.`;
+    if(RISK.test(text))care();
+    if(filter!=="all"&&filter!==mood){filter="all";for(const c of $("#filters").children)c.setAttribute("aria-pressed",c.dataset.f==="all")}
+    await load(true);
+  }catch(err){$("#msg").textContent=errText(err)}
+  btn.textContent="Let it out";upd();
+});
+
+/* ---------- data ---------- */
+async function load(reset){
+  try{
+    const limit=reset?Math.max(PAGE,Math.min(vents.length,120)):PAGE;
+    const rows=await api.vents(reset?null:vents.at(-1)?.created_at,filter,limit);
+    vents=reset?rows:vents.concat(rows.filter(r=>!vents.some(v=>v.id===r.id)));
+    more=rows.length===limit;
+    if(rows.length){const s=await api.myState(rows.map(r=>r.id)).catch(()=>null);if(s){s.mine.forEach(i=>mine.add(i));s.hugged.forEach(i=>hugged.add(i))}}
+    for(const id of open)await loadThread(id,false);
+    soft();
+  }catch(err){if(!vents.length)$("#feed").innerHTML=`<div class="state">${esc(errText(err))}</div>`}
+}
+async function loadThread(id,draw=true){try{threads[id]=await api.replies(id)}catch{threads[id]=threads[id]||[]}if(draw)soft()}
+let t=null;const refresh=()=>{clearTimeout(t);t=setTimeout(()=>load(true),700)};
+
+/* ---------- render ---------- */
+const typing=()=>{const a=document.activeElement;return a&&a.tagName==="TEXTAREA"&&a.closest("#feed")};
+function soft(){if(typing())pending=true;else render()}
+$("#feed").addEventListener("focusout",()=>setTimeout(()=>{if(pending&&!typing()){pending=false;render()}},60));
+
+function reportBox(kind,id){return `<div class="report" data-kind="${kind}" data-rid="${esc(id)}"><p>What's wrong with it?</p>
+  <div class="row" style="margin:0">${REASONS.map(([k,n])=>`<button type="button" class="chip" data-reason="${k}">${n}</button>`).join("")}<button type="button" class="ghost" data-act="cancel">Cancel</button></div></div>`}
+
+function render(){
+  const feed=$("#feed");$("#more").hidden=!more||!vents.length;
+  if(!vents.length){feed.innerHTML=filter==="all"?`<div class="empty"><h2>The wall is quiet.</h2><p>Be the first to leave something here. It helps more than you'd think.</p></div>`:`<div class="empty"><p>Nothing tagged "${esc(moodName(filter))}" yet.</p></div>`;return}
+  feed.innerHTML=`<div class="wall">${vents.map(v=>{
+    const isNew=!seen.has(v.id);seen.add(v.id);
+    const rs=threads[v.id]||[],isOpen=open.has(v.id),rc=v.reply_count;
+    return `<article class="card${isNew?" new":""}" data-id="${esc(v.id)}" style="--m:var(--${esc(MOODS.some(m=>m[0]===v.mood)?v.mood:"just")});--r:${tilt(v.id)}">
+      <div class="meta"><span class="who">${esc(v.alias)}</span><span class="mood">${esc(moodName(v.mood))}</span><span>${esc(ago(v.created_at))}</span>${mine.has(v.id)?'<span class="tag">yours</span>':""}</div>
+      <p class="body">${esc(v.body)}</p>
+      <div class="acts">
+        <button class="ghost${hugged.has(v.id)?" on":""}" data-act="hug" aria-pressed="${hugged.has(v.id)}">${hugged.has(v.id)?"You hear them":"I hear you"}${v.hug_count?" · "+esc(v.hug_count):""}</button>
+        <button class="ghost${isOpen?" on":""}" data-act="thread" aria-expanded="${isOpen}">${rc?esc(rc)+(rc==1?" reply":" replies"):"Reply"}</button>
+        ${mine.has(v.id)||reported.has("vent:"+v.id)?"":`<button class="ghost flag" data-act="report" data-kind="vent" data-rid="${esc(v.id)}">Report</button>`}
+      </div>
+      ${reporting==="vent:"+v.id?reportBox("vent",v.id):""}
+      ${isOpen?`<div class="thread">${rs.map(r=>`<div class="rep"><div class="meta"><span class="who">${esc(r.alias)}</span>${r.is_op?'<span class="tag">original poster</span>':""}<span>${esc(ago(r.created_at))}</span></div>
+          <p class="body">${esc(r.body)}</p>
+          ${reported.has("reply:"+r.id)?"":`<div class="acts"><button class="ghost" data-act="report" data-kind="reply" data-rid="${esc(r.id)}">Report</button></div>`}
+          ${reporting==="reply:"+r.id?reportBox("reply",r.id):""}</div>`).join("")}
+        <form class="rform"><textarea maxlength="600" aria-label="Your reply" placeholder="${mine.has(v.id)?"Reply as the original poster…":"Say something kind…"}">${esc(drafts[v.id]||"")}</textarea>
+        <div class="row" style="margin:0"><span class="small rmsg" aria-live="polite"></span><button class="go push" type="submit">${mine.has(v.id)?"Reply as you":"Reply anonymously"}</button></div></form></div>`:""}
+    </article>`}).join("")}</div>`;
+}
+
+$("#feed").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;const card=b.closest(".card");if(!card)return;const id=card.dataset.id;const act=b.dataset.act;
+  if(act==="thread"){if(open.has(id))open.delete(id);else{open.add(id);await loadThread(id,false)}render();if(open.has(id))card.ownerDocument.querySelector(`.card[data-id="${CSS.escape(id)}"] textarea`)?.focus();return}
+  if(act==="hug"){if(!ready)return;const v=vents.find(x=>x.id===id);
+    const was=hugged.has(id);was?hugged.delete(id):hugged.add(id);v.hug_count+=was?-1:1;render();
+    try{const r=await api.hug(id);r.hugged?hugged.add(id):hugged.delete(id);v.hug_count=r.count}catch{was?hugged.add(id):hugged.delete(id);v.hug_count+=was?1:-1}
+    render();return}
+  if(act==="report"){reporting=b.dataset.kind+":"+b.dataset.rid;render();return}
+  if(act==="cancel"){reporting=null;render();return}
+  if(b.dataset.reason){const box=b.closest(".report");const kind=box.dataset.kind,rid=box.dataset.rid;
+    try{await api.report(kind,rid,b.dataset.reason);reported.add(kind+":"+rid);ls.set("vent-reported",[...reported].slice(-500));reporting=null;render();
+      if(b.dataset.reason==="danger")care();
+      $("#msg").textContent="Thanks for reporting. If enough people report it, it gets hidden until it's reviewed.";
+    }catch(err){box.querySelector("p").textContent=errText(err)}}
+});
+$("#feed").addEventListener("input",e=>{const c=e.target.closest(".card");if(c&&e.target.tagName==="TEXTAREA")drafts[c.dataset.id]=e.target.value});
+$("#feed").addEventListener("submit",async e=>{
+  e.preventDefault();const f=e.target,id=f.closest(".card").dataset.id;const text=f.querySelector("textarea").value.trim();if(!text||!ready)return;
+  const btn=f.querySelector(".go"),note=f.querySelector(".rmsg");btn.disabled=true;
+  try{const r=await api.postReply(id,text);drafts[id]="";pending=false;
+    if(r.held){f.querySelector("textarea").value="";note.textContent="Your reply is waiting for review before it shows.";btn.disabled=false;return}
+    const v=vents.find(x=>x.id===id);if(v)v.reply_count++;
+    await loadThread(id,false);render();
+  }catch(err){note.textContent=errText(err);btn.disabled=false}
+});
+$("#more").addEventListener("click",()=>load(false));
+
+/* ---------- go ---------- */
+(async()=>{
+  try{await api.start();ready=true;upd();await load(true);
+    api.live(refresh,vid=>{if(open.has(vid))loadThread(vid)});
+    setInterval(()=>load(true),60000);
+  }catch(err){$("#feed").innerHTML=`<div class="state">${esc(errText(err))}<br><span class="small">If you run this page: check that Anonymous sign-ins are enabled in Supabase → Authentication.</span></div>`;setLive(false,"Offline")}
+})();
+}
+</script>
+</body>
+</html>
