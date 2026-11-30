@@ -60,6 +60,16 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(
 .ghost:hover{background:var(--paper2);color:var(--ink)}
 .ghost.on{color:var(--peach);font-weight:700}
 .flag{margin-left:auto;font-size:14px}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--peach);color:var(--peachInk);font-size:12px;font-weight:700}
+.badge:empty{display:none}
+.newp{color:var(--peach);font-weight:700}
+.under{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--paper);border:1px dashed var(--line);font-size:14px;color:var(--soft)}
+.yhead{margin:0 0 18px;color:var(--soft);font-size:15px;max-width:70ch}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,140%);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);padding:10px 10px 10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);transition:transform .35s ease;z-index:9}
+.toast.show{transform:translate(-50%,0)}
+.toast span{white-space:nowrap;font-size:15px}
+.toast button{min-height:40px;padding:6px 16px;border:0;border-radius:999px;background:var(--peach);color:var(--peachInk);font-weight:700;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
 .thread{display:grid;gap:8px;margin-top:6px}
 .rep{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .rep .body{font-size:16px;margin:4px 0 0}
@@ -115,6 +125,7 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(
   </div>
   <div id="feed" aria-live="polite"><div class="state">Opening the wall…</div></div>
   <div class="more"><button class="chip" id="more" hidden>Show older posts</button></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button type="button" id="toastGo">See it</button></div>
 
   <footer class="foot">
     <span>Be gentle in replies: someone typed this on a hard day. Mean replies get filtered, and anything three people report disappears until it's reviewed.</span>
@@ -157,6 +168,7 @@ if(configured){
       if(before)q=q.lt("created_at",before);if(mood!=="all")q=q.eq("mood",mood);const{data,error}=await q;if(error)throw error;return data},
     async replies(vid){const{data,error}=await sb.from("replies").select("id,vent_id,body,alias,is_op,created_at").eq("vent_id",vid).order("created_at");if(error)throw error;return data},
     myState:ids=>rpc("my_state",{p_vents:ids}),
+    myThreads:()=>rpc("my_threads"),
     postVent:(b,m)=>rpc("post_vent",{p_body:b,p_mood:m}),
     postReply:(v,b)=>rpc("post_reply",{p_vent:v,p_body:b}),
     hug:v=>rpc("toggle_hug",{p_vent:v}),
@@ -176,7 +188,7 @@ if(configured){
     {id:"d5",body:"Interview tomorrow and my heart won't slow down.",mood:"anxious",alias:"Little Comet",hug_count:6,reply_count:0,created_at:m(1500)}];
   const R={d1:[{id:"r1",vent_id:"d1",body:"The funny friend gets tired too. You're allowed to be not okay here.",alias:"Soft Lantern",is_op:false,created_at:m(12)},{id:"r2",vent_id:"d1",body:"thank you. needed that.",alias:"Velvet Moth",is_op:true,created_at:m(9)}],
            d2:[{id:"r3",vent_id:"d2",body:"Third time I passed one I'd failed twice. It doesn't say anything about you.",alias:"Patient Owl",is_op:false,created_at:m(60)}]};
-  const mine=new Set(),hugged=new Set();let n=0;
+  const mine=new Set(),hugged=new Set(),myR=new Set();let n=0;
   const nm=()=>["Quiet","Gentle","Hidden","Lunar","Warm"][n%5]+" "+["Otter","Fern","Finch","Ember","Willow"][(n++*3)%5];
   api={demo:true,async start(){},
     async vents(before,mood,limit){return V.filter(v=>(mood==="all"||v.mood===mood)&&(!before||v.created_at<before)).slice(0,limit).map(v=>({...v}))},
@@ -184,7 +196,10 @@ if(configured){
     async myState(ids){return{mine:ids.filter(i=>mine.has(i)),hugged:ids.filter(i=>hugged.has(i))}},
     async postVent(b,md){const v={id:"n"+Date.now(),body:b,mood:md,alias:nm(),hug_count:0,reply_count:0,created_at:new Date().toISOString()};V.unshift(v);mine.add(v.id);return{id:v.id,alias:v.alias}},
     async postReply(vid,b){const op=mine.has(vid),v=V.find(x=>x.id===vid);const held=/\b(kys|kill yourself)\b/i.test(b);
-      const r={id:"r"+Date.now(),vent_id:vid,body:b,alias:op?v.alias:"Brave Sparrow",is_op:op,created_at:new Date().toISOString()};if(!held){(R[vid]??=[]).push(r);v.reply_count++}return{...r,held}},
+      const r={id:"r"+Date.now(),vent_id:vid,body:b,alias:op?v.alias:"Brave Sparrow",is_op:op,created_at:new Date().toISOString()};myR.add(r.id);if(!held){(R[vid]??=[]).push(r);v.reply_count++}return{...r,held}},
+    async myThreads(){const ids=new Set([...mine,...Object.values(R).flat().filter(r=>myR.has(r.id)).map(r=>r.vent_id)]);
+      return V.filter(v=>ids.has(v.id)).map(v=>({...v,hidden:false,role:mine.has(v.id)?"posted":"replied",others:(R[v.id]||[]).filter(r=>!myR.has(r.id)).map(r=>r.created_at)}))},
+    async demoReplyTo(vid){const v=V.find(x=>x.id===vid);if(!v)return;(R[vid]??=[]).push({id:"x"+Date.now(),vent_id:vid,body:"I read this twice. You're not alone in it.",alias:"Patient Owl",is_op:false,created_at:new Date().toISOString()});v.reply_count++},
     async hug(vid){const v=V.find(x=>x.id===vid);const on=!hugged.has(vid);on?hugged.add(vid):hugged.delete(vid);v.hug_count+=on?1:-1;return{hugged:on,count:v.hug_count}},
     async report(){return{ok:true}},
     live(){setLive(false,"Preview mode: add your Supabase keys to go live")}};
@@ -193,13 +208,28 @@ if(configured){
 /* ---------- state ---------- */
 let vents=[],threads={},open=new Set(),drafts={},reporting=null,reported=new Set(ls.get("vent-reported",[]));
 let mine=new Set(),hugged=new Set(),mood="heavy",filter="all",ready=false,more=true,seen=new Set(),pending=false;
+let myThreads=[],seenAt=ls.get("vent-seen",{}),lastUnread=0;
+const ms=x=>new Date(x).getTime();
+const unread=t=>t.others.filter(x=>ms(x)>(seenAt[t.id]||0)).length;
+const myT=id=>myThreads.find(t=>t.id===id);
+function markSeen(id){const t=myT(id);if(!t)return;seenAt[id]=Math.max(seenAt[id]||0,...t.others.map(ms));
+  const keep=new Set(myThreads.map(x=>x.id));for(const k in seenAt)if(!keep.has(k))delete seenAt[k];ls.set("vent-seen",seenAt);badge()}
+function badge(){const n=myThreads.reduce((a,t)=>a+unread(t),0);const b=$("#ybadge");if(b)b.textContent=n?String(n):"";
+  document.title=(n?"("+n+") ":"")+"Say It Here";return n}
+async function refreshMine(){try{myThreads=await api.myThreads();myThreads.forEach(t=>{if(t.role==="posted")mine.add(t.id)})}catch{}
+  const n=badge();if(n>lastUnread&&ready)toast(n-lastUnread);lastUnread=n;return n}
+let toastT=null;
+function toast(k){if(filter==="mine")return;$("#toastText").textContent=k===1?"Someone replied to you":k+" new replies for you";
+  $("#toast").classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>$("#toast").classList.remove("show"),8000)}
+function setFilter(f){filter=f;for(const c of $("#filters").children)c.setAttribute("aria-pressed",c.dataset.f===f);load(true)}
+$("#toastGo").addEventListener("click",()=>{$("#toast").classList.remove("show");setFilter("mine");$(".bar").scrollIntoView({behavior:"smooth"})});
 
 function setLive(on,label){$("#dot").classList.toggle("on",!!on);$("#status").textContent=label||(on?"Live: new posts appear on their own":"Reconnecting…")}
 
 $("#moods").innerHTML=MOODS.map(([k,n])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===mood}">${n}</button>`).join("");
-$("#filters").innerHTML=[["all","All"],...MOODS].map(([k,n])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${k===filter}">${n}</button>`).join("");
+$("#filters").innerHTML=[["all","All"],["mine","Yours"],...MOODS].map(([k,n])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${k===filter}">${n}${k==="mine"?'<span class="badge" id="ybadge"></span>':""}</button>`).join("");
 $("#moods").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;mood=b.dataset.m;for(const c of $("#moods").children)c.setAttribute("aria-pressed",c.dataset.m===mood)});
-$("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;for(const c of $("#filters").children)c.setAttribute("aria-pressed",c.dataset.f===filter);load(true)});
+$("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b)setFilter(b.dataset.f)});
 
 const ta=$("#text");ta.value=ls.get("vent-draft","");
 const upd=()=>{$("#count").textContent=ta.value.length+" / 1200";$("#post").disabled=!ready||!ta.value.trim();ls.set("vent-draft",ta.value)};
@@ -212,16 +242,17 @@ $("#compose").addEventListener("submit",async e=>{
   e.preventDefault();const text=ta.value.trim();if(!text||!ready)return;
   const btn=$("#post");btn.disabled=true;btn.textContent="Sending…";
   try{const r=await api.postVent(text,mood);mine.add(r.id);ta.value="";
-    $("#msg").textContent=`Posted as "${r.alias}". Nobody can trace it back to you.`;
+    $("#msg").textContent=`Posted as "${r.alias}". Nobody can trace it back to you. Replies will show up under "Yours".`;
     if(RISK.test(text))care();
-    if(filter!=="all"&&filter!==mood){filter="all";for(const c of $("#filters").children)c.setAttribute("aria-pressed",c.dataset.f==="all")}
-    await load(true);
+    await refreshMine();
+    if(filter!=="all"&&filter!=="mine"&&filter!==mood)setFilter("all");else await load(true);
   }catch(err){$("#msg").textContent=errText(err)}
   btn.textContent="Let it out";upd();
 });
 
 /* ---------- data ---------- */
 async function load(reset){
+  if(filter==="mine"){await refreshMine();vents=myThreads.slice();more=false;for(const id of open)await loadThread(id,false);soft();return}
   try{
     const limit=reset?Math.max(PAGE,Math.min(vents.length,120)):PAGE;
     const rows=await api.vents(reset?null:vents.at(-1)?.created_at,filter,limit);
@@ -245,20 +276,24 @@ function reportBox(kind,id){return `<div class="report" data-kind="${kind}" data
 
 function render(){
   const feed=$("#feed");$("#more").hidden=!more||!vents.length;
+  const yhead=filter==="mine"?`<p class="yhead">Your posts and the threads you've replied to. This list is saved in this browser only, so clearing your browser data or switching phones starts it fresh.</p>`:"";
+  if(!vents.length&&filter==="mine"){feed.innerHTML=yhead+`<div class="empty"><h2>Nothing here yet.</h2><p>Posts you write and threads you reply to will show up here, with new replies counted.</p></div>`;return}
   if(!vents.length){feed.innerHTML=filter==="all"?`<div class="empty"><h2>The wall is quiet.</h2><p>Be the first to leave something here. It helps more than you'd think.</p></div>`:`<div class="empty"><p>Nothing tagged "${esc(moodName(filter))}" yet.</p></div>`;return}
-  feed.innerHTML=`<div class="wall">${vents.map(v=>{
+  feed.innerHTML=yhead+`<div class="wall">${vents.map(v=>{
+    const tr=myT(v.id),nu=tr?unread(tr):0;
     const isNew=!seen.has(v.id);seen.add(v.id);
     const rs=threads[v.id]||[],isOpen=open.has(v.id),rc=v.reply_count;
     return `<article class="card${isNew?" new":""}" data-id="${esc(v.id)}" style="--m:var(--${esc(MOODS.some(m=>m[0]===v.mood)?v.mood:"just")});--r:${tilt(v.id)}">
-      <div class="meta"><span class="who">${esc(v.alias)}</span><span class="mood">${esc(moodName(v.mood))}</span><span>${esc(ago(v.created_at))}</span>${mine.has(v.id)?'<span class="tag">yours</span>':""}</div>
+      <div class="meta"><span class="who">${esc(v.alias)}</span><span class="mood">${esc(moodName(v.mood))}</span><span>${esc(ago(v.created_at))}</span>${mine.has(v.id)?'<span class="tag">yours</span>':tr?'<span class="tag">you replied</span>':""}</div>
+      ${v.hidden?'<p class="under">Hidden from the wall while it\'s reviewed. Only you can see it here.</p>':""}
       <p class="body">${esc(v.body)}</p>
-      <div class="acts">
+      ${v.hidden?"":`<div class="acts">
         <button class="ghost${hugged.has(v.id)?" on":""}" data-act="hug" aria-pressed="${hugged.has(v.id)}">${hugged.has(v.id)?"You hear them":"I hear you"}${v.hug_count?" · "+esc(v.hug_count):""}</button>
-        <button class="ghost${isOpen?" on":""}" data-act="thread" aria-expanded="${isOpen}">${rc?esc(rc)+(rc==1?" reply":" replies"):"Reply"}</button>
+        <button class="ghost${isOpen?" on":""}" data-act="thread" aria-expanded="${isOpen}">${rc?esc(rc)+(rc==1?" reply":" replies"):"Reply"}${nu?` · <span class="newp">${nu} new</span>`:""}</button>
         ${mine.has(v.id)||reported.has("vent:"+v.id)?"":`<button class="ghost flag" data-act="report" data-kind="vent" data-rid="${esc(v.id)}">Report</button>`}
-      </div>
+      </div>`}
       ${reporting==="vent:"+v.id?reportBox("vent",v.id):""}
-      ${isOpen?`<div class="thread">${rs.map(r=>`<div class="rep"><div class="meta"><span class="who">${esc(r.alias)}</span>${r.is_op?'<span class="tag">original poster</span>':""}<span>${esc(ago(r.created_at))}</span></div>
+      ${isOpen&&!v.hidden?`<div class="thread">${rs.map(r=>`<div class="rep"><div class="meta"><span class="who">${esc(r.alias)}</span>${r.is_op?'<span class="tag">original poster</span>':""}<span>${esc(ago(r.created_at))}</span></div>
           <p class="body">${esc(r.body)}</p>
           ${reported.has("reply:"+r.id)?"":`<div class="acts"><button class="ghost" data-act="report" data-kind="reply" data-rid="${esc(r.id)}">Report</button></div>`}
           ${reporting==="reply:"+r.id?reportBox("reply",r.id):""}</div>`).join("")}
@@ -269,7 +304,7 @@ function render(){
 
 $("#feed").addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;const card=b.closest(".card");if(!card)return;const id=card.dataset.id;const act=b.dataset.act;
-  if(act==="thread"){if(open.has(id))open.delete(id);else{open.add(id);await loadThread(id,false)}render();if(open.has(id))card.ownerDocument.querySelector(`.card[data-id="${CSS.escape(id)}"] textarea`)?.focus();return}
+  if(act==="thread"){if(open.has(id))open.delete(id);else{open.add(id);await loadThread(id,false);markSeen(id);lastUnread=badge()}render();if(open.has(id))card.ownerDocument.querySelector(`.card[data-id="${CSS.escape(id)}"] textarea`)?.focus();return}
   if(act==="hug"){if(!ready)return;const v=vents.find(x=>x.id===id);
     const was=hugged.has(id);was?hugged.delete(id):hugged.add(id);v.hug_count+=was?-1:1;render();
     try{const r=await api.hug(id);r.hugged?hugged.add(id):hugged.delete(id);v.hug_count=r.count}catch{was?hugged.add(id):hugged.delete(id);v.hug_count+=was?1:-1}
@@ -289,7 +324,7 @@ $("#feed").addEventListener("submit",async e=>{
   try{const r=await api.postReply(id,text);drafts[id]="";pending=false;
     if(r.held){f.querySelector("textarea").value="";note.textContent="Your reply is waiting for review before it shows.";btn.disabled=false;return}
     const v=vents.find(x=>x.id===id);if(v)v.reply_count++;
-    await loadThread(id,false);render();
+    await loadThread(id,false);await refreshMine();markSeen(id);lastUnread=badge();render();
   }catch(err){note.textContent=errText(err);btn.disabled=false}
 });
 $("#more").addEventListener("click",()=>load(false));
@@ -297,8 +332,13 @@ $("#more").addEventListener("click",()=>load(false));
 /* ---------- go ---------- */
 (async()=>{
   try{await api.start();ready=true;upd();await load(true);
-    api.live(refresh,vid=>{if(open.has(vid))loadThread(vid)});
-    setInterval(()=>load(true),60000);
+    await refreshMine();lastUnread=badge();
+    api.live(refresh,async vid=>{
+      if(open.has(vid))await loadThread(vid,false);
+      if(myT(vid)||mine.has(vid)){await refreshMine();if(open.has(vid)){markSeen(vid);lastUnread=badge()}}
+      soft()});
+    setInterval(async()=>{await refreshMine();if(filter!=="mine")load(true)},60000);
+    if(api.demo)window.demoReply=async id=>{await api.demoReplyTo(id);if(open.has(id))await loadThread(id,false);await refreshMine();soft()};
   }catch(err){$("#feed").innerHTML=`<div class="state">${esc(errText(err))}<br><span class="small">If you run this page: check that Anonymous sign-ins are enabled in Supabase → Authentication.</span></div>`;setLive(false,"Offline")}
 })();
 }
